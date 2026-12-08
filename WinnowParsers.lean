@@ -60,9 +60,10 @@ def number : Parser Nat := do
 #guard Parser.run number "21, 8," == Except.ok 21
 
 /-- a signed number -/
-def number_p : Parser Int := do
-  let s ← many1 digit
-  return Int.ofNat (Array.foldl (fun n (c : Char) => n * 10 + c.toNat - '0'.toNat) (0 : Nat) s)
+def number_p : Parser Int := do Int.ofNat <$> ((attempt (pchar '+' *> number)) <|> number)
+
+#guard Parser.run number_p "+33" == Except.ok 33
+#guard Parser.run number_p "13" == Except.ok 13
 
 /-- a negative integer -/
 def number_m : Parser Int := do
@@ -73,6 +74,7 @@ def number_m : Parser Int := do
 def number_signed : Parser Int := number_m <|> number_p
 
 #guard (Parser.run number_signed "-21, 8,") == Except.ok (-21)
+#guard (Parser.run number_signed "+21, 8,") == Except.ok 21
 
 /-- Parse a single digit character and convert it to its numeric value (0-9) -/
 def single_digit := (·.toNat - '0'.toNat) <$> digit
