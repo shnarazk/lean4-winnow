@@ -85,9 +85,15 @@ def single_digit := (·.toNat - '0'.toNat) <$> digit
 #guard Parser.run single_digit "456" == Except.ok 4
 
 /-- char-to-value conversion -/
-def mnemonic (c : Char) (t : α) : Parser α := (fun _ ↦ t) <$> pchar c
+def mnemonicCh (c : Char) (t : α) : Parser α := (fun _ ↦ t) <$> pchar c
 
-#guard Parser.run ((mnemonic 't' true) <|> (mnemonic 'f' false)) "t" == Except.ok true
+/-- string-to-value conversion -/
+def mnemonicStr (s : String) (t : α) : Parser α := (fun _ ↦ t) <$> pstring s
+
+/-- char-to-value conversion for a type which is an instance of `Coe - Char` -/
+def mnemonic [Coe α Char] (t : α) : Parser α := (fun _ ↦ t) <$> pchar (↑t)
+
+#guard Parser.run ((mnemonicCh 't' true) <|> (mnemonicCh 'f' false)) "t" == Except.ok true
 
 namespace test
 
