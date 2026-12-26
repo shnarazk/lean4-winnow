@@ -15,27 +15,30 @@ open Std.Internal.Parsec.String
 
 variable {α β γ : Type}
 
-/-- `BEq` instance for `Except` types. Two `Except` values are equal if they are both errors with
-equal values, or both ok with equal values. -/
+/--
+`BEq` instance for `Except` types. Two `Except` values are equal if they are both errors with
+equal values, or both ok with equal values.
+-/
 instance {ε : Type} [BEq ε] [BEq α] : BEq (Except ε α) where
-  beq a b := match a, b with
-  | .error x, .error y => x == y
-  | .ok x, .ok y => x == y
-  | _ , _ => false
+  beq a b :=
+    match a, b with
+    | .error x, .error y => x == y
+    | .ok x, .ok y => x == y
+    | _, _ => false
 
 /-- end of line -/
 def eol : Parser Unit := pchar '\n' *> return ()
 
 /-- repeat `p` separated by `s` -/
 def separated (p : Parser α) (s : Parser β) : Parser (Array α) := do
-  manyCore (attempt (s *> p)) #[←p]
+  manyCore (attempt (s *> p)) #[← p]
 
 /-- repeat `p`. This is `repeat` in Winnow. But it's reserved keyword in Lean4. -/
-def repeated (p : Parser α) : Parser (Array α ) := do manyCore (attempt p) #[←p]
+def repeated (p : Parser α) : Parser (Array α) := do manyCore (attempt p) #[← p]
 
 /-- repeat `p` ended by `e`. Return both. -/
 def repeatTill (p : Parser α) (e : Parser β) : Parser (Array α × β) := do
-  (fun a b ↦ (a, b)) <$> manyCore (attempt p) #[←p] <*> e
+  (fun a b ↦ (a, b)) <$> manyCore (attempt p) #[← p] <*> e
 
 /-- a sequence of space or TAB -/
 def whitespaces : Parser Unit := many1 (pchar ' ' <|> pchar '▸') *> return ()
@@ -81,6 +84,11 @@ def single_digit := (·.toNat - '0'.toNat) <$> digit
 
 #guard Parser.run single_digit "456" == Except.ok 4
 
+/-- char-to-value conversion -/
+def mnemonic (c : Char) (t : α) : Parser α := (fun _ ↦ t) <$> pchar c
+
+#guard Parser.run ((mnemonic 't' true) <|> (mnemonic 'f' false)) "t" == Except.ok true
+
 namespace test
 
 /-- Parse alphabets followed by a colon ':' and return the alphabets as a string -/
@@ -102,7 +110,7 @@ end test
 /-- Run `parser` on `source` and return the result as `Option` -/
 def parse (parser : Parser α) (source : String) : Option α :=
   match Parser.run parser source with
-  | Except.ok r    => some r
+  | Except.ok r => some r
   | Except.error _ => none
 
 end WinnowParsers
